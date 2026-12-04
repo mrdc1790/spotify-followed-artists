@@ -22,3 +22,19 @@ jobs:
           cache: pip
       - run: python -m pip install -r requirements.txt
       - run: python -m unittest discover -s tests -v
+
+  container:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: docker build -t spotify-followed-artists .
+      - run: docker run --rm --network none spotify-followed-artists --help
+      - name: Verify an empty cache cannot start interactive login
+        run: |
+          status=0
+          docker run --rm --network none -e SPOTIPY_CLIENT_ID=example -e SPOTIPY_CLIENT_SECRET=example spotify-followed-artists > result.log 2>&1 || status=$?
+          cat result.log
+          test "$status" -eq 1
+          grep -q 'Run the exporter interactively' result.log

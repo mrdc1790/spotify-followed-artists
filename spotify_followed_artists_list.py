@@ -29,8 +29,11 @@ def main():
     output_options.add_argument("--snapshot", action="store_true",
                                 help="Write JSON and CSV to a timestamped directory under output/")
     parser.add_argument("--reverse", action="store_true", help="Reverse API order, not chronological order")
+    parser.add_argument("--non-interactive", action="store_true",
+                        help="require an authorized token cache and never open a login prompt")
     args = parser.parse_args()
-    artists = list(followed_artists(create_client("user-follow-read")))
+    client = create_client("user-follow-read", non_interactive=args.non_interactive)
+    artists = list(followed_artists(client))
     if args.reverse:
         artists.reverse()
     if args.snapshot:

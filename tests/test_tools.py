@@ -2,17 +2,19 @@
 
 import importlib.util
 import json
+import os
 from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import Mock, patch
 
 from openpyxl import load_workbook
+from spotipy.exceptions import SpotifyOauthError
 
 from electronic_artists_edm import genre_report, group_by_genre
 from hipHopArtists import get_all_and_filter_followed_artists
 from playlist_tools import collect_tracks, create_playlist
-from spotify_common import followed_artists
+from spotify_common import create_client, followed_artists
 from spotify_followed_artists_list import export_artists
 from spotify_followed_artists_condensed_and_spreadsheet import convert_export, parse_export
 from unique_artists import extract_names
@@ -20,6 +22,17 @@ from unsaveDuplicates import find_duplicates, saved_tracks
 
 
 class ToolTests(unittest.TestCase):
+    def test_non_interactive_missing_cache_fails_before_login(self):
+        with tempfile.TemporaryDirectory() as directory:
+            cache = Path(directory) / "token"
+            env = {"SPOTIPY_CLIENT_ID": "test", "SPOTIPY_CLIENT_SECRET": "test",
+                   "SPOTIPY_CACHE_PATH": str(cache)}
+            with patch.dict(os.environ, env), patch("spotify_common.load_dotenv"):
+                client = create_client("user-follow-read", non_interactive=True)
+                with self.assertRaisesRegex(SpotifyOauthError, "Run the exporter interactively"):
+                    client.auth_manager.get_access_token(as_dict=False)
+                self.assertFalse(cache.exists())
+
     def test_cursor_pagination_including_short_page(self):
         client = Mock()
         client.current_user_followed_artists.side_effect = [

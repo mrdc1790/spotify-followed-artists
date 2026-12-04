@@ -66,6 +66,29 @@ python artist_snapshots.py output/followed-artists-20261125T120000000000Z/artist
 
 The comparison runs offline, sorts snapshots by capture time, and matches artists by Spotify ID. It reports follows, unfollows, and genre changes for each consecutive pair. Genre comparisons require data in both snapshots. The second timestamp in each pair is when a change was first observed in that series. An exact follow or unfollow time is unavailable. Older text and Excel exports can still be used with the existing tools.
 
+
+### Scheduled snapshot exports in Docker
+
+Authorize the exporter once under the Spotify app and account you intend to use.
+Save its token cache inside a dedicated private state directory. The container
+uses and refreshes that cache and exits if it needs a new interactive grant.
+
+```powershell
+$spotifyState = (Get-Item 'C:/private/spotify-state').FullName
+$env:SPOTIPY_CACHE_PATH = Join-Path $spotifyState '.spotify_cache'
+python spotify_followed_artists_list.py --snapshot
+docker build -t spotify-followed-artists .
+docker run --rm --env-file 'C:/private/spotify.env' --mount "type=bind,source=$spotifyState,target=/state" spotify-followed-artists
+```
+
+Use a private env file with the same `SPOTIPY_CLIENT_ID`,
+`SPOTIPY_CLIENT_SECRET` and, if applicable, `SPOTIPY_REDIRECT_URI`. The
+container reads followed artists and writes timestamped exports in
+`/state/output`. It does not change the account. Schedule the same command
+with a host scheduler and avoid overlapping runs against the same token
+cache. Keep the env file, token cache and personal exports out of Git.
+
+
 ## Explore genres and artist names
 
 ```powershell

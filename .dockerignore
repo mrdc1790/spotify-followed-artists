@@ -1,0 +1,6 @@
+*
+!Dockerfile
+!requirements.txt
+!artist_snapshots.py
+!spotify_common.py
+!spotify_followed_artists_list.py

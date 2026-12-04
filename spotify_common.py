@@ -5,23 +5,38 @@ import os
 from dotenv import load_dotenv
 
 import spotipy
+from spotipy.cache_handler import CacheFileHandler
+from spotipy.exceptions import SpotifyOauthError
 from spotipy.oauth2 import SpotifyOAuth
 
 
-def create_client(scope):
+class CachedSpotifyOAuth(SpotifyOAuth):
+    """Allow token refresh, and fail if browser authorization is required."""
+
+    def get_auth_response(self):
+        raise SpotifyOauthError(
+            "Spotify needs authorization. Run the exporter interactively with the "
+            "same app credentials and token cache before scheduling it."
+        )
+
+
+def create_client(scope, *, non_interactive=False):
     load_dotenv()
     missing = [name for name in ("SPOTIPY_CLIENT_ID", "SPOTIPY_CLIENT_SECRET")
                if not os.environ.get(name)]
     if missing:
         raise SystemExit("Set these environment variables first: " + ", ".join(missing))
+    oauth = CachedSpotifyOAuth if non_interactive else SpotifyOAuth
     return spotipy.Spotify(
-        auth_manager=SpotifyOAuth(
+        auth_manager=oauth(
             redirect_uri=os.environ.get(
                 "SPOTIPY_REDIRECT_URI", "http://127.0.0.1:8888/callback"
             ),
             scope=scope,
-            cache_path=".spotify_cache",
-            open_browser=True,
+            cache_handler=CacheFileHandler(
+                cache_path=os.environ.get("SPOTIPY_CACHE_PATH") or ".spotify_cache",
+            ),
+            open_browser=not non_interactive,
         ),
         requests_timeout=30,
     )
