@@ -5,6 +5,7 @@ import csv
 from datetime import datetime, timezone
 import json
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 
 SCHEMA_VERSION = 1
@@ -58,22 +59,28 @@ def write_snapshot(artists, output_root, captured_at):
         "artists": records,
     }
     directory = output_root / f"followed-artists-{captured_at:%Y%m%dT%H%M%S%fZ}"
-    directory.mkdir(parents=True, exist_ok=False)
-    with (directory / "artists.csv").open("w", encoding="utf-8-sig", newline="") as handle:
-        writer = csv.DictWriter(handle, fieldnames=("captured_at", *ARTIST_FIELDS))
-        writer.writeheader()
-        for record in records:
-            row = {**record, "captured_at": captured_at_text}
-            if row["genres"] is not None:
-                row["genres"] = json.dumps(row["genres"], ensure_ascii=False)
-            name = row["name"]
-            # Keep formula-like names from being evaluated when opened in a spreadsheet.
-            if name.lstrip().startswith(("=", "+", "-", "@")) or name.startswith(("\t", "\r", "\n")):
-                row["name"] = "'" + name
-            writer.writerow(row)
-    (directory / "artists.json").write_text(
-        json.dumps(snapshot, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
-    )
+    output_root.mkdir(parents=True, exist_ok=True)
+    if directory.exists():
+        raise FileExistsError(f"A snapshot already exists at {directory}")
+    with TemporaryDirectory(prefix=".snapshot-", dir=output_root) as temporary:
+        staging = Path(temporary) / "snapshot"
+        staging.mkdir()
+        (staging / "artists.json").write_text(
+            json.dumps(snapshot, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+        )
+        with (staging / "artists.csv").open("w", encoding="utf-8-sig", newline="") as handle:
+            writer = csv.DictWriter(handle, fieldnames=("captured_at", *ARTIST_FIELDS))
+            writer.writeheader()
+            for record in records:
+                row = {**record, "captured_at": captured_at_text}
+                if row["genres"] is not None:
+                    row["genres"] = json.dumps(row["genres"], ensure_ascii=False)
+                name = row["name"]
+                # Keep formula-like names from being evaluated when opened in a spreadsheet.
+                if name.lstrip().startswith(("=", "+", "-", "@")) or name.startswith(("\t", "\r", "\n")):
+                    row["name"] = "'" + name
+                writer.writerow(row)
+        staging.rename(directory)
     return directory
 
 

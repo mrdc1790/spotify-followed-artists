@@ -48,13 +48,19 @@ def followed_artists(client):
     seen_cursors = set()
     while True:
         page = client.current_user_followed_artists(limit=50, after=after)["artists"]
-        yield from page["items"]
-        after = (page.get("cursors") or {}).get("after")
-        if not page["items"] or not after:
+        next_cursor = (page.get("cursors") or {}).get("after")
+        if "next" in page and page["next"] is None:
+            yield from page["items"]
             return
-        if after in seen_cursors:
+        if next_cursor and next_cursor in seen_cursors:
             raise RuntimeError("Spotify returned a repeated pagination cursor.")
-        seen_cursors.add(after)
+        if page.get("next") and not next_cursor:
+            raise RuntimeError("Spotify reported more followed artists without a pagination cursor.")
+        yield from page["items"]
+        if not next_cursor:
+            return
+        seen_cursors.add(next_cursor)
+        after = next_cursor
 
 
 def unique_names(names):

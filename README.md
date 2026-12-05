@@ -66,6 +66,9 @@ python artist_snapshots.py output/followed-artists-20261125T120000000000Z/artist
 
 The comparison runs offline, sorts snapshots by capture time, and matches artists by Spotify ID. It reports follows, unfollows, and genre changes for each consecutive pair. Genre comparisons require data in both snapshots. The second timestamp in each pair is when a change was first observed in that series. An exact follow or unfollow time is unavailable. Older text and Excel exports can still be used with the existing tools.
 
+Snapshot collection follows the Spotify cursor even when a page contains no artists. If Spotify signals a continuation without a cursor, the export fails before writing a snapshot, so the incomplete result cannot look like a set of unfollows.
+The timestamped directory appears after both the CSV and JSON are written.
+
 
 ### Scheduled snapshot exports in Docker
 

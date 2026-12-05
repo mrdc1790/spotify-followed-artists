@@ -14,6 +14,20 @@ from artist_snapshots import main, read_snapshot, write_snapshot
 
 
 class SnapshotTests(unittest.TestCase):
+    def test_failed_write_leaves_no_partial_snapshot_and_can_be_retried(self):
+        with TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            captured_at = datetime(2026, 11, 1, tzinfo=timezone.utc)
+            artist = {"id": "artist", "name": "Example"}
+            with patch("artist_snapshots.csv.DictWriter", side_effect=OSError("fixture write failed")):
+                with self.assertRaises(OSError):
+                    write_snapshot([artist], root, captured_at)
+            self.assertEqual(list(root.iterdir()), [])
+            snapshot = write_snapshot([artist], root, captured_at)
+            with self.assertRaises(FileExistsError):
+                write_snapshot([artist], root, captured_at)
+            self.assertEqual({file.name for file in snapshot.iterdir()}, {"artists.csv", "artists.json"})
+
     def test_snapshots_keep_ids_and_report_changes_at_each_capture(self):
         captures = [datetime(2026, 11, day, 12, tzinfo=timezone.utc) for day in (1, 2, 3)]
         same_name_old = {"id": "old", "name": "Same Name"}

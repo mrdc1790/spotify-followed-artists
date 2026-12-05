@@ -50,6 +50,30 @@ class ToolTests(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             list(followed_artists(client))
 
+    def test_empty_intermediate_page_with_cursor_does_not_end_export(self):
+        client = Mock()
+        client.current_user_followed_artists.side_effect = [
+            {"artists": {"items": [], "cursors": {"after": "next"}}},
+            {"artists": {"items": [{"name": "Later"}], "cursors": {"after": None}}},
+        ]
+        self.assertEqual(list(followed_artists(client)), [{"name": "Later"}])
+
+    def test_explicit_continuation_without_cursor_fails(self):
+        client = Mock()
+        client.current_user_followed_artists.return_value = {
+            "artists": {"items": [{"name": "First"}], "next": "next", "cursors": {"after": None}}
+        }
+        with self.assertRaisesRegex(RuntimeError, "without a pagination cursor"):
+            list(followed_artists(client))
+
+    def test_explicit_final_page_does_not_fetch_again(self):
+        client = Mock()
+        client.current_user_followed_artists.return_value = {
+            "artists": {"items": [{"name": "Final"}], "next": None, "cursors": {"after": "final"}}
+        }
+        self.assertEqual(list(followed_artists(client)), [{"name": "Final"}])
+        client.current_user_followed_artists.assert_called_once()
+
     def test_genres_keep_cross_genre_membership(self):
         genres = group_by_genre([{"name": "One", "genres": ["house", "edm"]},
                                  {"name": "One", "genres": ["house"]}])
