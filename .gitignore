@@ -20,3 +20,9 @@ followed_artists.txt
 
 .codex/*
 .dekko/*
+
+# Local development files
+Thumbs.db
+.DS_Store
+.pytest_cache/
+!.env.example

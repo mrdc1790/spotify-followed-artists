@@ -35,3 +35,10 @@ contributors are not expected to have access.
 - In the final work summary, briefly state the Project update, or explain why
   tracking was unnecessary or unavailable. These instructions guide agents
   during work; they do not create a background synchronization service.
+
+## Layout and checks
+
+- `spotify_common.py` wraps the Spotify client, `playlist_tools.py` supports playlist workflows, and `artist_snapshots.py` compares saved exports offline.
+- Install dependencies with `python -m pip install -r requirements.txt` and run `python -m unittest discover -s tests -v` from the root.
+- CI also runs `docker build -t spotify-followed-artists .` and `docker run --rm --network none spotify-followed-artists --help`.
+- Review playlist and saved-track changes using the documented dry-run or review paths before any authorized Spotify writes.
