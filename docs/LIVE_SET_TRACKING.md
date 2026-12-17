@@ -38,6 +38,16 @@ Resolve both blank and ambiguous genre fields with reliable evidence tied to the
 
 If Spotify needs a sign-in, the job sends a Codex update titled **Action needed: reconnect Spotify** and still runs the set-log work. From the checkout, run `.\venv\Scripts\python.exe spotify_followed_artists_list.py` and finish Spotify consent if prompted.
 
+### Hip-hop table intake
+
+The seven rating inputs belong to native Sheets dropdown columns. Per-cell decimal validation fails on those columns. Keep their original dropdown rules and inherit them when inserting rows.
+
+1. Confirm the candidates' Spotify IDs, genre evidence and aliases against the latest full inventory and the pending review. Get the active tab's current A:I values, notes and formulas, and its native table metadata. The header starts in A1. Check the table contains every artist, B:H each have the expected 1–5 dropdown choices in quarter steps, and the penultimate artist has a complete row-relative score formula in I with a blank-input guard. Check the tab has no adjacent data that inserting whole rows would shift.
+2. If the Sheets metadata read omits tables, use a single `findReplace` confined to the known Artist header cell with `matchEntireCell: true` and a fresh absent sentinel as both search and replacement. Request the updated spreadsheet in the response with grid data off. Verify zero replacements, then read the matching table from `updatedSpreadsheet.sheets[].tables`. Stop on missing metadata, unexpected structure, spare or partial rows, or stale source data.
+3. Pipe private JSON to `python hip_hop_intake.py` on standard input. Use `table` for that native table object, `artists` for every current column A name in order after the header, and `candidates` for the reviewed names. Keep private snapshots and plans in the ignored `output/` directory or in memory. The helper produces a preview only. Check `additions`, `skipped` and `review`. Resolve possible aliases separately. An empty `requests` array ends this stage without a write.
+4. For an authorized addition, confirm the snapshot still matches and submit the preview's four requests together in one Sheets batch. Insert inside the table before the final artist, write literal names in A, paste only the preceding I formula into the new rows, then sort the complete A:I data range by artist. Preserve the header, scores and original dropdowns. Never retry a stale batch after a timeout. Read back first and regenerate the plan.
+5. Verify the table extends through the last artist, all seven column rules match the baseline, and each new artist occurs once with empty inputs and an empty calculated total. Compare prior inputs, notes and row-relative formula patterns by artist. Check the dependent yearbook view and run the same preview again against the fresh snapshot. Record completion only after the replay yields zero additions.
+
 ## Add another year
 
 1. Create a blank tab named `YYYYsets` using the latest yearly tab as the layout. Keep the headers in this order: **Date**, **Event**, **Artist(s)**, **Rating**, **Notes**, **Attendees**. Keep dates in column A and artist billing in column C. The old year's entries stay in their original tab.
