@@ -18,7 +18,7 @@ SET = re.compile(
     r"(?:\s+(.+))?",
     re.IGNORECASE,
 )
-DAY = re.compile(r"(\d{1,2})(?:st|nd|rd|th)?(?:\s*[:.)]\s*|\s+|$)(.*)", re.I)
+DAY = re.compile(r"(\d{1,2})(?:st|nd|rd|th)?(?:\s*[:,.)]\s*|\s+|$)(.*)", re.I)
 DATE_RANGE = re.compile(r"(\d{1,2})\s*[-–]\s*(\d{1,2})(?=[:\s]|$)\s*:?\s*(.*)")
 
 

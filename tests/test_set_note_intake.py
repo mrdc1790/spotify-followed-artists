@@ -5,6 +5,19 @@ from set_note_intake import plan_sets, read_notebook
 
 
 class SetNoteIntakeTests(unittest.TestCase):
+    def test_comma_heading_keeps_separate_event_and_excludes_festivals(self):
+        parsed = read_notebook(
+            "2026\nDecember:\n19 w friends\nAct A - 9\n"
+            "19, Afters at a gallery\n• Act B - 8\nOverall festivals:\n"
+            "20: Festival\nAct C - 10\n",
+            date(2026, 11, 28),
+        )
+        self.assertEqual(
+            [(r["artist"], r["event"]) for r in parsed["records"]],
+            [("Act A", ""), ("Act B", "Afters at a gallery")],
+        )
+        self.assertEqual(parsed["review"], [])
+
     def test_existing_notebook_format_and_year_rollover(self):
         parsed = read_notebook(
             "2026:\nNovember:\n28: w friends\nOlder act - 9\n"

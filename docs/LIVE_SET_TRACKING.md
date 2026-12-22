@@ -1,5 +1,9 @@
 # Live-set tracking in Google Sheets
 
+Native Google Docs bullets and plain text lines both work. A heading such as
+`19, Afters at a gallery` starts a separate event on that date. The importer
+excludes the **Overall festivals** section.
+
 Use one performance per line in the Google Doc, under its existing year, month and day headings. For example:
 
 ```text
