@@ -34,6 +34,24 @@ python -m unittest discover -s tests -v
 
 The optional JSON has `rows` with ISO `date`, billed `artist`, and a numeric or null `rating`, plus an optional `aliases` object mapping logged names to canonical names. Each row may also carry its spreadsheet row number. Inspect additions, blank-score fills and conflicts. Replay the preview against the updated rows and expect zero new writes.
 
+### Check billing and dates before accepting additions
+
+Run `python -m unittest discover -s tests -p test_set_note_intake.py` for the
+fictional examples. For a weekly preview, compare each proposed addition
+with the surrounding dates in the existing log, including the previous
+year when a date crosses New Year. Preserve the original billing.
+
+| Preview case | What to check |
+| --- | --- |
+| Old name and current name on one date | Confirm the alias belongs to the same act. Two existing rows for the same key require review, even if one score is blank. |
+| North B2B South alongside separate solo sets | Match the whole joint bill to one performance. Check the individual credits in Set history separately. |
+| A December 31 performance corrected to January 1 | The new date appears as an addition. Compare the venue and notebook evidence before deciding between a correction and a second performance. |
+| Replay after a reviewed change | Refresh the year rows and rerun with the same cutoff and aliases. Expect zero additions and zero blank-rating fills. Review conflicts separately. |
+
+A repeated act on consecutive days can be intentional. Keep the existing
+matching rule until a reviewed weekly preview demonstrates a failure.
+The local helper cannot resolve a disputed date or change a logged score.
+
 ## Spotify refresh in the same job
 
 The job runs the followed-artist export with `--non-interactive` and converts the resulting text into its condensed text and XLSX outputs. It refreshes the existing inventory in place after validating the full capture. Spotify's artist ID is the stable identifier in the artist URL. A follow absent from the preceding capture can reappear in the next one. Compare known exports for previous sightings and always check existing rating rows before inserting, including name variants and aliases. Snapshot timing does not establish when someone followed an artist.

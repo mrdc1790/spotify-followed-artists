@@ -69,6 +69,41 @@ class SetNoteIntakeTests(unittest.TestCase):
         self.assertEqual(replay["rating_fills"], [])
         self.assertEqual(replay["unchanged"], 2)
 
+    def test_joint_billing_is_one_performance_and_solo_credits_stay_separate(self):
+        parsed = read_notebook(
+            "2026-12-05 | Synthetic hall\nNorth B2B South - 8\nNorth - 7\nSouth - 9\n",
+            date(2026, 12, 1),
+        )
+        aliases = {"North B2B South": "North and South"}
+        existing = [{"date": "2026-12-05", "artist": "North and South", "rating": 8}]
+        plan = plan_sets(parsed, existing, aliases)
+        self.assertEqual(plan["unchanged"], 1)
+        self.assertEqual([row["artist"] for row in plan["additions"]], ["North", "South"])
+        replay = plan_sets(parsed, existing + plan["additions"], aliases)
+        self.assertEqual(replay, {"additions": [], "unchanged": 3, "rating_fills": [], "review": []})
+
+    def test_alias_collision_cannot_fill_a_score_on_the_wrong_show(self):
+        parsed = read_notebook("2026-12-05\nEarly Name - 8\n", date(2026, 12, 1))
+        existing = [{"date": "2026-12-05", "artist": artist, "rating": None}
+                    for artist in ("Early Name", "Later Name")]
+        plan = plan_sets(parsed, existing, {"Early Name": "Later Name"})
+        self.assertEqual(plan["review"], [{"line": 2, "reason": "ambiguous repeat billing"}])
+        self.assertEqual(plan["rating_fills"], [])
+        self.assertEqual(plan["additions"], [])
+
+    def test_date_correction_needs_review_before_replaying_the_export(self):
+        parsed = read_notebook(
+            "2027-01-01 | Synthetic hall\nOld Billing - 8\n", date(2026, 12, 30)
+        )
+        aliases = {"Old Billing": "New Billing"}
+        previous = {"date": "2026-12-31", "artist": "New Billing", "rating": 8}
+        plan = plan_sets(parsed, [previous], aliases)
+        # Dates distinguish genuine repeats too. The preview cannot infer a correction.
+        self.assertEqual(plan["additions"], parsed["records"])
+        corrected = {**previous, "date": "2027-01-01"}
+        replay = plan_sets(parsed, [corrected], aliases)
+        self.assertEqual(replay, {"additions": [], "unchanged": 1, "rating_fills": [], "review": []})
+
     def test_repeated_billing_is_held_for_review(self):
         parsed = read_notebook(
             "2026-12-05\nSame Act - 8\nSame act - 9\n", date(2026, 11, 28)
