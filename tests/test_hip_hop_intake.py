@@ -13,7 +13,10 @@ class HipHopIntakeTests(unittest.TestCase):
                 *[{
                     "columnIndex": index,
                     "columnType": "DROPDOWN",
-                    "dataValidationRule": {"condition": {"values": [{"userEnteredValue": "1"}]}},
+                    "dataValidationRule": {"condition": {
+                        "type": "ONE_OF_LIST",
+                        "values": [{"userEnteredValue": f"{step / 4:.2f}"} for step in range(4, 21)],
+                    }},
                 } for index in range(1, 8)],
                 {"columnName": "Total Score"},
             ],
@@ -46,6 +49,18 @@ class HipHopIntakeTests(unittest.TestCase):
         self.assertEqual(plan["review"], ["Áster", "Rain", "R.A.I.N."])
         self.assertEqual(plan["additions"], ["Sun"])
         self.assertEqual(plan["skipped"], ["Sun"])
+
+    def test_incomplete_duplicate_or_invalid_rating_options_block_planning(self):
+        condition = self.table["columnProperties"][7]["dataValidationRule"]["condition"]
+        choices = condition["values"]
+        for replacement in ["1.00", "4.9", "six", "NaN", "6"]:
+            with self.subTest(replacement=replacement):
+                condition["values"] = choices[:-1] + [{"userEnteredValue": replacement}]
+                with self.assertRaisesRegex(ValueError, "quarter steps"):
+                    plan_intake(self.table, self.artists, ["Sky"])
+        condition["values"] = choices[:1]
+        with self.assertRaisesRegex(ValueError, "quarter steps"):
+            plan_intake(self.table, self.artists, ["Sky"])
 
     def test_partial_snapshot_or_unexpected_native_structure_stops_the_batch(self):
         with self.assertRaises(ValueError):

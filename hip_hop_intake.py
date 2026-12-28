@@ -3,6 +3,21 @@
 import json
 import sys
 import unicodedata
+from decimal import Decimal, InvalidOperation
+
+
+RATING_CHOICES = {Decimal(step) / 4 for step in range(4, 21)}
+
+
+def has_rating_choices(column):
+    condition = column.get("dataValidationRule", {}).get("condition", {})
+    values = condition.get("values", [])
+    if condition.get("type") != "ONE_OF_LIST" or len(values) != len(RATING_CHOICES):
+        return False
+    try:
+        return {Decimal(value["userEnteredValue"]) for value in values} == RATING_CHOICES
+    except (InvalidOperation, KeyError, TypeError):
+        return False
 
 
 def artist_key(name):
@@ -29,8 +44,8 @@ def plan_intake(table, artists, candidates):
         raise ValueError("Check the rating table headers.")
     for index, column in enumerate(columns[1:8], 1):
         if (column.get("columnIndex") != index or column.get("columnType") != "DROPDOWN"
-                or not column.get("dataValidationRule", {}).get("condition", {}).get("values")):
-            raise ValueError("Check the seven typed dropdowns before adding artists.")
+                or not has_rating_choices(column)):
+            raise ValueError("Check all seven dropdowns for ratings from 1 to 5 in quarter steps.")
 
     seen = {artist_key(name) for name in artists}
     exact = {name.strip() for name in artists}
