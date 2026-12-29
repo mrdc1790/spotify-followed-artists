@@ -95,3 +95,15 @@ Keep `Artist counts!A:C` and `Live set counts!A:B` available for that
 transfer. **Ranked EDM** is a sorted display of artists with positive
 weighted scores. Enter new category ratings as numbers from 1 to 5
 in the input tab. The weighted score is calculated out of 10.
+
+### Monday verification
+
+Use bulk range reads and local comparisons. Read the necessary baseline once,
+then recheck affected cells immediately before writing. Abort stale plans.
+Read changed ranges together and reconcile row counts, unique IDs and affected
+totals against the expected result. Replay intake for zero new writes. Skip
+unchanged batches. A full inventory replacement requires all values and link
+targets to match. Sorting requires checking prior values by artist across
+the moved range. Expand verification for discrepancies, missing keys or
+uncertain coverage. Keep hip-hop preview only pending explicit approval.
+After an interrupted run, rebuild the plan from current data before retrying.
